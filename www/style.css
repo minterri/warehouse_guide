@@ -2,3 +2,10 @@
 .article-body{white-space:pre-wrap;line-height:1.7;margin:18px 0}.adminbar,.adminrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.adminbar h1,.adminrow>div,.adminrow>strong{flex:1}.adminrow{border-bottom:1px solid #dce4eb;padding:12px 0}.adminrow small{display:block;color:#627487;margin-top:5px}.admin button{border:1px solid #cbd5e1;background:#e5edf3;color:#18364b;border-radius:7px;padding:10px 14px}.admin button:disabled{opacity:.5;cursor:default}.admin input:not([type=checkbox]),.admin textarea,.admin select{font:inherit;width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:10px;background:white;color:inherit}.admin label{display:block;margin:15px 0;font-weight:600}.admin label input,.admin label textarea,.admin label select{display:block;margin-top:5px;font-weight:400}.admin .check{display:flex;align-items:center;gap:8px}.adminpic{display:flex;gap:14px;margin:12px 0;align-items:center}.adminpic img{width:120px;height:100px;object-fit:contain}.adminpic div{flex:1}.adminpic input,.adminpic select{margin-bottom:6px}.admin #saveArticle{background:#18364b;color:white}.adminbar input{flex:1;min-width:150px}
 
 .rich-tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rich-editor{min-height:220px;border:1px solid #aab8c5;border-radius:8px;padding:14px;background:white;color:#243746;white-space:pre-wrap}.rich-editor img,.article-body img{max-width:100%;height:auto;display:block;margin:12px auto}.article-body img{cursor:zoom-in}.rich-editor table,.article-body table{border-collapse:collapse;width:100%}.rich-editor td,.rich-editor th,.article-body td,.article-body th{border:1px solid #aab8c5;padding:8px}.article-body{overflow-wrap:anywhere}
+
+#articlePreview {
+  width: min(56rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: clamp(0.75rem, 3vw, 2rem);
+}
