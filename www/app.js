@@ -1,14 +1,27 @@
 'use strict';
-const $=id=>document.getElementById(id);let category='all',current=null,admin=false;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function nav(){ $('nav').replaceChildren(...[['all','Все инструкции'],...db.categories].map(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.className=id===category?'active':'';b.onclick=()=>{if(admin)return;category=id;current=null;$('search').value='';render()};return b})); }
-function articleMarkup(a) {
-  return `<article class="article"><span class="tag">${a.demo?'ДЕМОНСТРАЦИОННАЯ СТАТЬЯ':esc(db.categories.find(c=>c[0]===a.category)?.[1])}</span><h1>${esc(a.title)}</h1><p class="muted">${esc(a.summary)}</p><div class="article-body">${sanitizeRich(a.richBody||'')}</div><div class="compare">${a.images.map((im,i)=>`<figure class="figure"><button data-image="${i}" aria-label="Увеличить изображение"><img src="${esc(im.src)}" alt="${esc(im.caption)}"></button><figcaption class="${esc(im.kind)}">${esc(im.caption)}</figcaption></figure>`).join('')}</div>${a.rules.length?`<h2>Основные требования</h2><ol>${a.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ol>`:''}${a.note?`<p class="notice">${esc(a.note)}</p>`:''}</article>`;
-}
-function bindArticleImages(container, a) {
-  container.querySelectorAll('.article-body img').forEach(im=>im.onclick=()=>{$('large').src=im.src;$('large').alt=im.alt;$('viewer').showModal()});
-  container.querySelectorAll('[data-image]').forEach(b=>b.onclick=()=>{const im=a.images[Number(b.dataset.image)];$('large').src=im.src;$('large').alt=im.caption;$('viewer').showModal()});
-}
-function render(){if(admin)return;nav();const q=$('search').value.trim().toLowerCase(),items=db.articles.filter(a=>a.published);if(current&&!q){const a=items.find(x=>x.id===current);if(a){$('main').innerHTML=`<button class="back" id="back">← К инструкциям</button>${articleMarkup(a)}`;$('back').onclick=()=>{current=null;render()};bindArticleImages($('main'), a);return;}}
+let category = 'all';
+let current = null;
+function nav(){ $('nav').replaceChildren(...[['all','Все инструкции'],...db.categories].map(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.className=id===category?'active':'';b.onclick=()=>{category=id;current=null;$('search').value='';render()};return b})); }
+function render(){nav();const q=$('search').value.trim().toLowerCase(),items=db.articles.filter(a=>a.published);if(current&&!q){const a=items.find(x=>x.id===current);if(a){$('main').innerHTML=`<button class="back" id="back">← К инструкциям</button>${articleMarkup(a)}`;$('back').onclick=()=>{current=null;render()};bindArticleImages($('main'), a);return;}}
 const filtered=items.filter(a=>(category==='all'||q||a.category===category)&&(!q||[a.title,a.summary,a.body,a.note,...a.rules,...a.images.map(i=>i.caption)].join(' ').toLowerCase().includes(q)));$('main').innerHTML=`<section class="hero"><span class="tag">СКЛАДСКИЕ ОПЕРАЦИИ</span><h1>${q?'Результаты поиска':esc(db.categories.find(c=>c[0]===category)?.[1]||'Все инструкции')}</h1><p class="muted">Выберите инструкцию, чтобы посмотреть правила и наглядные примеры.</p></section><div class="cards">${filtered.map(a=>`<button class="card" data-id="${esc(a.id)}">${a.images.length?`<img src="${esc(a.images[0].src)}" alt="">`:''}<div><span class="tag">${esc(db.categories.find(c=>c[0]===a.category)?.[1])}</span><strong>${esc(a.title)}</strong><span class="muted">${esc(a.summary)}</span></div></button>`).join('')}</div>${filtered.length?'':'<p class="muted">Инструкции не найдены.</p>'}`;document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{current=b.dataset.id;$('search').value='';render();window.scrollTo(0,0)});}
-$('home').onclick=()=>{if(admin)return;category='all';current=null;$('search').value='';render()};$('search').oninput=()=>{current=null;render()};$('close').onclick=()=>$('viewer').close();$('viewer').onclick=e=>{if(e.target===$('viewer'))$('viewer').close()};
-initDB().then(()=>render()).catch(e=>{$('main').textContent='Ошибка открытия базы: '+e.message;$('adminEntry').disabled=true;});
+$('home').onclick=()=>{category='all';current=null;$('search').value='';render()};$('search').oninput=()=>{current=null;render()};
+let firstTap = 0;
+let taps = 0;
+$('home').addEventListener('click', event => {
+  if (event.detail === 0) return;
+
+  const now = performance.now();
+  if (taps === 0 || now - firstTap > 2000) {
+    firstTap = now;
+    taps = 0;
+  }
+  taps += 1;
+  if (taps === 5) {
+    taps = 0;
+    document.dispatchEvent(new Event('warehouse-guide:admin-auth-request'));
+  }
+});
+
+initDB().then(render).catch(error => {
+  $('main').textContent = 'Ошибка открытия базы: ' + error.message;
+});
