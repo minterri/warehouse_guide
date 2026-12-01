@@ -4,9 +4,21 @@ function sanitizeRich(html){const template=document.createElement('template');te
 function normalize(data){if(data.schemaVersion>SCHEMA)throw Error('База создана более новой версией приложения');validate(data);const n=structuredClone(data);n.schemaVersion=SCHEMA;for(const a of n.articles){if(typeof a.richBody==='string')a.richBody=sanitizeRich(a.richBody);else {const el=document.createElement('div');el.textContent=a.body;a.richBody=el.innerHTML.replace(/\n/g,'<br>');}}return n;}
 
 async function requestJSON(url, options) {
-  const response = await fetch(url, { cache: 'no-store', ...options });
+  if (window.location.protocol === 'file:') {
+    throw Error('Запустите сервер командой npm start по инструкции в README и откройте http://localhost:8000.');
+  }
+
+  let response;
+  try {
+    response = await fetch(url, { cache: 'no-store', ...options });
+  } catch {
+    throw Error('Сервер Warehouse Guide недоступен. Проверьте адрес, подключение и запуск сервера.');
+  }
+  if (!response.headers.get('Content-Type')?.includes('application/json')) {
+    throw Error('По этому адресу нет ответа API Warehouse Guide. Откройте адрес сервера, запущенного через npm start.');
+  }
   const result = await response.json();
-  if (!response.ok) throw Error(result.error);
+  if (!response.ok) throw Error(result?.error || 'Сервер не смог обработать запрос.');
   return result;
 }
 
