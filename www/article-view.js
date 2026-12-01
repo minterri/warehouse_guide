@@ -3,8 +3,42 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function articleMarkup(a) {
-  return `<article class="article"><span class="tag">${a.demo?'ДЕМОНСТРАЦИОННАЯ СТАТЬЯ':esc(db.categories.find(c=>c[0]===a.category)?.[1])}</span><h1>${esc(a.title)}</h1><p class="muted">${esc(a.summary)}</p><div class="article-body">${sanitizeRich(a.richBody||'')}</div><div class="compare">${a.images.map((im,i)=>`<figure class="figure"><button data-image="${i}" aria-label="Увеличить изображение"><img src="${esc(im.src)}" alt="${esc(im.caption)}"></button><figcaption class="${esc(im.kind)}">${esc(im.caption)}</figcaption></figure>`).join('')}</div>${a.rules.length?`<h2>Основные требования</h2><ol>${a.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ol>`:''}${a.note?`<p class="notice">${esc(a.note)}</p>`:''}</article>`;
+const comparisonLabels = { good: 'Правильно', bad: 'Неправильно' };
+
+function figureMarkup(image, index) {
+  const label = comparisonLabels[image.kind];
+  return `<figure class="figure figure--${esc(image.kind)}">
+    ${label ? `<strong class="figure-label">${label}</strong>` : ''}
+    <button data-image="${index}" aria-label="Увеличить изображение${label ? ': ' + label : ''}">
+      <img src="${esc(image.src)}" alt="${esc(image.caption)}">
+    </button>
+    ${image.caption ? `<figcaption>${esc(image.caption)}</figcaption>` : ''}
+  </figure>`;
+}
+
+function articleMarkup(article) {
+  const gallery = article.images.map((image, index) => ({ image, index }));
+  const examples = ['good', 'bad'].flatMap(kind => gallery.filter(item => item.image.kind === kind));
+  const otherImages = gallery.filter(item => item.image.kind === 'neutral');
+  const body = sanitizeRich(article.richBody || '');
+  const category = db.categories.find(item => item[0] === article.category)?.[1];
+  return `<article class="article">
+    <span class="tag">${article.demo ? 'ДЕМОНСТРАЦИОННАЯ СТАТЬЯ' : esc(category)}</span>
+    <h1>${esc(article.title)}</h1>
+    <p class="muted">${esc(article.summary)}</p>
+    ${examples.length ? `<div class="compare assembly-comparison">
+      ${examples.map(({ image, index }) => figureMarkup(image, index)).join('')}
+    </div>` : ''}
+    ${body || article.rules.length ? `<section class="assembly-explanation">
+      <h2>Пояснение по сборке</h2>
+      <div class="article-body">${body}</div>
+      ${article.rules.length ? `<ol>${article.rules.map(rule => `<li>${esc(rule)}</li>`).join('')}</ol>` : ''}
+    </section>` : ''}
+    ${otherImages.length ? `<div class="compare">
+      ${otherImages.map(({ image, index }) => figureMarkup(image, index)).join('')}
+    </div>` : ''}
+    ${article.note ? `<p class="notice">${esc(article.note)}</p>` : ''}
+  </article>`;
 }
 function bindArticleImages(container, a) {
   container.querySelectorAll('.article-body img').forEach(im=>im.onclick=()=>{$('large').src=im.src;$('large').alt=im.alt;$('viewer').showModal()});
