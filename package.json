@@ -2,7 +2,8 @@
   "name": "warehouse-guide",
   "version": "1.0.0",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "password": "node scripts/set-password.js"
   },
   "type": "commonjs",
   "dependencies": {

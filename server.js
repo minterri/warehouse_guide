@@ -1,7 +1,8 @@
 'use strict';
 
 const http = require('node:http');
-const { randomBytes, scryptSync, timingSafeEqual } = require('node:crypto');
+const { randomBytes } = require('node:crypto');
+const { dataDir, loadPassword, checkPassword } = require('./password');
 const fs = require('node:fs');
 const path = require('node:path');
 const sanitize = require('sanitize-html');
@@ -15,16 +16,11 @@ if (origin.protocol !== 'https:' &&
   throw Error('Для сетевого доступа укажите HTTPS-адрес.');
 }
 
-const credential = process.env.WAREHOUSE_PASSWORD_HASH || '';
-if (!/^[\da-f]{32}:[\da-f]{128}$/.test(credential)) {
-  throw Error('Укажите WAREHOUSE_PASSWORD_HASH по инструкции в README.');
-}
-const [salt, digest] = credential.split(':').map(value => Buffer.from(value, 'hex'));
+let credential;
 const sessions = new Map();
 const sessionDuration = 30 * 60 * 1000;
 const loginWindow = 5 * 60 * 1000;
 const loginAttempts = [];
-const dataDir = path.resolve(process.env.WAREHOUSE_DATA_DIR || '.warehouse-data');
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const databasePath = path.join(dataDir, 'database.json');
 const defaultDatabase = {
@@ -134,8 +130,7 @@ async function login(request, response, previousToken) {
   }
   loginAttempts.push(now);
   const password = body?.password;
-  if (typeof password !== 'string' || password.length > 256 ||
-      !timingSafeEqual(scryptSync(password, salt, 64, { N: 2 ** 17, maxmem: 160 * 1024 * 1024 }), digest)) {
+  if (!checkPassword(password, credential)) {
     return reject(response, 401, 'Неверный пароль.');
   }
   loginAttempts.length = 0;
@@ -229,10 +224,18 @@ async function handle(request, response) {
   return reject(response, 404, 'Страница не найдена.');
 }
 
-http.createServer((request, response) => {
-  handle(request, response).catch(error => {
-    if (!error.status) console.error(error.code || error.name);
-    if (!response.headersSent) reject(response, error.status || 500, error.status ? error.message : 'Ошибка сервера.');
-    else response.end();
-  });
-}).listen(port, '127.0.0.1', () => console.log(`Warehouse Guide: ${origin.origin}`));
+async function start() {
+  credential = await loadPassword();
+  http.createServer((request, response) => {
+    handle(request, response).catch(error => {
+      if (!error.status) console.error(error.code || error.name);
+      if (!response.headersSent) reject(response, error.status || 500, error.status ? error.message : 'Ошибка сервера.');
+      else response.end();
+    });
+  }).listen(port, '127.0.0.1', () => console.log(`Warehouse Guide: ${origin.origin}`));
+}
+
+start().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
