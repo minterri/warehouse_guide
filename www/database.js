@@ -1,0 +1,5 @@
+'use strict';
+function validImage(s){return typeof s==='string'&&(/^(images\/pallet-(4|8|10)-(good|bad)\.svg)$/.test(s)||/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s));}
+function validate(d){if(!d||!Array.isArray(d.categories)||!Array.isArray(d.articles))throw Error('Неверный формат базы');const ids=new Set();for(const c of d.categories){if(!Array.isArray(c)||typeof c[0]!=='string'||typeof c[1]!=='string'||!c[0]||!c[1].trim()||c[0]==='all'||ids.has(c[0]))throw Error('Некорректная категория');ids.add(c[0]);}const seen=new Set();for(const a of d.articles){if(!a||typeof a.id!=='string'||!a.id||seen.has(a.id)||!ids.has(a.category)||typeof a.published!=='boolean'||!['title','summary','body','note'].every(k=>typeof a[k]==='string')||!a.title.trim()||!Array.isArray(a.rules)||!a.rules.every(r=>typeof r==='string')||!Array.isArray(a.images)||!a.images.every(i=>i&&validImage(i.src)&&typeof i.caption==='string'&&['good','bad','neutral'].includes(i.kind)))throw Error('Некорректная статья');seen.add(a.id);}return d;}
+const SCHEMA=3;
+if (typeof module !== 'undefined') module.exports = { validImage, validate, SCHEMA };

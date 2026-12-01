@@ -22,6 +22,10 @@ $('home').addEventListener('click', event => {
   }
 });
 
+document.addEventListener('warehouse-guide:admin-auth-request', () => {
+  window.location.assign('login.html');
+});
+
 initDB().then(render).catch(error => {
   $('main').textContent = 'Ошибка открытия базы: ' + error.message;
 });

@@ -1,0 +1,12 @@
+{
+  "name": "warehouse-guide",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "sanitize-html": "2.18.2"
+  },
+  "private": true
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход администратора · Warehouse Guide</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="login.js" defer></script>
+</head>
+<body>
+  <main>
+    <section class="article admin">
+      <a class="back" href="/">← К инструкциям</a>
+      <h1>Вход администратора</h1>
+      <form id="loginForm" method="post" action="/api/login">
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+        <button type="submit">Войти</button>
+        <p id="loginStatus" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
